@@ -4,5 +4,5 @@ public enum Role {
     HOSPITAL_ADMIN,
     DOCTOR,
     RECEPTIONIST,
-    PATIENT
+    SUPER_ADMIN, PATIENT
 }
