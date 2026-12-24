@@ -13,7 +13,9 @@ public class User extends TenantScopedEntity {
     private Long id;
 
     @Column(nullable = false)
-    private String fullName;
+    private String firstName;
+    @Column(nullable = false)
+    private String lastName;
     @Column(nullable = false)
     private String email;
     @Column(nullable = false)

@@ -46,14 +46,14 @@ public class AuthService {
         //create default admin user
         User admin = new User();
         admin.setTenantId(tenant.getId());
-        admin.setFullName(request.getAdminName());
+        admin.setFirstName(request.getAdminName());
         admin.setEmail(request.getAdminEmail());
         admin.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         admin.setRole(Role.HOSPITAL_ADMIN);
         admin = userRepository.save(admin);
 
         String token = jwtService.generateToken(admin.getId(), tenant.getId(), admin.getEmail(), admin.getRole());
-        return new AuthResponse(token, admin.getId(), admin.getFullName(), admin.getRole(), tenant.getId(), tenant.getHospitalName());
+        return new AuthResponse(token, admin.getId(), admin.getFirstName(),null,admin.getEmail(), admin.getRole(), tenant.getId(), tenant.getHospitalName());
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -71,10 +71,10 @@ public class AuthService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Hospital subscription not active");
         }
         String token = jwtService.generateToken(user.getId(), tenant.getId(), user.getEmail(), user.getRole());
-        return new AuthResponse(token, user.getId(), user.getFullName(), user.getRole(), tenant.getId(), tenant.getHospitalName());
+        return new AuthResponse(token, user.getId(), user.getFirstName(), user.getLastName(), user.getEmail(), user.getRole(), tenant.getId(), tenant.getHospitalName());
     }
 
-    public User createStaffUser(String fullName,String email,String rawPassword,Role role){
+    public User createStaffUser(String firstName,String lastName, String email,String rawPassword,Role role){
 
         Long tenantId= TenantContext.getTenantId();
         if(tenantId==null){
@@ -87,7 +87,8 @@ public class AuthService {
 
         User staff=new User();
         staff.setTenantId(tenantId);
-        staff.setFullName(fullName);
+        staff.setFirstName(firstName);
+        staff.setLastName(lastName);
         staff.setEmail(email);
         staff.setPasswordHash(passwordEncoder.encode(rawPassword));
         staff.setRole(role);

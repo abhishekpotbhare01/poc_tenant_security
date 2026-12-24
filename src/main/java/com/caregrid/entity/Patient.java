@@ -22,5 +22,3 @@ public class Patient extends TenantScopedEntity{
     private LocalDateTime createdAt=LocalDateTime.now();
 
 }
-
-

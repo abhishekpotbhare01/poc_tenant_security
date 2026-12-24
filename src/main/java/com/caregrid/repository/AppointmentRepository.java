@@ -10,6 +10,6 @@ public interface AppointmentRepository extends JpaRepository<Appointment,Long> {
 
     List<Appointment> findAllByTenantId(Long tenantId);
 
-    Optional<Appointment> findByIDAndTenantId(Long id,Long tenantId);
+    Optional<Appointment> findByIdAndTenantId(Long id,Long tenantId);
 
 }

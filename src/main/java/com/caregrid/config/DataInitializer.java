@@ -49,7 +49,7 @@ public class DataInitializer implements CommandLineRunner {
 
             User superAdmin=new User();
             superAdmin.setTenantId(platformTenant.getId());
-            superAdmin.setFullName(superAdminName);
+            superAdmin.setFirstName(superAdminName);
             superAdmin.setEmail(normalizedEmail);
             superAdmin.setPasswordHash(passwordEncoder.encode(superAdminPassword));
             superAdmin.setRole(Role.SUPER_ADMIN);
