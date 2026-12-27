@@ -37,7 +37,7 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(request));
     }
 
-    @PostMapping("/staff")
+    @PostMapping("/add-staff")
     @PreAuthorize("hasRole('HOSPITAL_ADMIN')")
     public ResponseEntity<?> addStaff(@RequestBody AddStaffDto request) {
         User created = authService.createStaffUser(

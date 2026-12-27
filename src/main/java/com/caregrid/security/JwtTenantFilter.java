@@ -30,16 +30,17 @@ public class JwtTenantFilter extends OncePerRequestFilter {
         try {
 
             if (authHeader != null && authHeader.startsWith("Bearer ")) {
-                String token = authHeader.substring(7);
+                String token = authHeader.substring(7).trim();
                 Claims claims = jwtService.extractAllClaims(token);
 
                 String email = claims.getSubject();
                 Role role = Role.valueOf( claims.get("role", String.class));
                 Long tenantId = claims.get("tenantId", Number.class).longValue();
-
+                Long userId = claims.get("userId", Long.class);
                 TenantContext.setTenantId(tenantId);
                 List<SimpleGrantedAuthority> simpleGrantedAuthorities = List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
                 UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(email, null, simpleGrantedAuthorities);
+                authenticationToken.setDetails(userId);
                 SecurityContextHolder.getContext().setAuthentication(authenticationToken);
             }
 

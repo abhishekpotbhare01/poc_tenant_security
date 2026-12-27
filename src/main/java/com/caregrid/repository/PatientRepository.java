@@ -8,13 +8,15 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface PatientRepository extends JpaRepository<Patient,Long> {
+public interface PatientRepository extends JpaRepository<Patient, Long> {
 
-    List<Patient> findAllByTenantId(Long tenantId);
-    Optional<Patient> findByIdAndTenantId(Long id,Long tenantId);
+    List<Patient> findAllByTenantIdOrderByCreatedAtDesc(Long tenantId);
 
-    List<Patient> findByTenantIdAndFullNameContainingIgnoreCase(Long tenantId,String name);
+    Optional<Patient> findByIdAndTenantId(Long id, Long tenantId);
 
+    List<Patient> findAllByTenantIdAndFirstNameContainingIgnoreCaseOrTenantIdAndLastNameContainingIgnoreCase(Long tenantId1, String fistName, Long tenantId2, String lastName);
 
+    boolean existsByTenantIdAndPhone(Long tenantId, String phone);
 
+    Optional<Patient> findByUserIdAndTenantId(Long userId, Long tenantId);
 }

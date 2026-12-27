@@ -40,14 +40,21 @@ public class EhrService {
     }
 
     @Transactional
-    public ConsultationResponse recordConsultationAndPrescription(CreateConsultationRequest createConsultationRequest) {
+    public ConsultationResponse recordConsultationAndPrescription(CreateConsultationRequest request) {
         Long tenantId = currentTenant();
-        Appointment appointment = appointmentRepository.findByIdAndTenantId(Long.valueOf(createConsultationRequest.getAppointmentId()), tenantId)
+        Appointment appointment = appointmentRepository.findByIdAndTenantId(Long.valueOf(request.getAppointmentId()), tenantId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment Not Found in this hospital"));
 
-        if (consultationRecordRepository.existsByTenantIdAndAppointmentId(Long.valueOf(createConsultationRequest.getAppointmentId()), tenantId)) {
+        if (consultationRecordRepository.existsByTenantIdAndAppointmentId(Long.valueOf(request.getAppointmentId()), tenantId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Consultation Record Already Exists");
         }
+
+        //check if appointment already completed
+
+        if (appointmentRepository.existsByIdAndAppointmentStatus(request.getAppointmentId(), AppointmentStatus.COMPLETED)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Appointment Already Completed");
+        }
+
 
         // Save EHR Consultation Record
 
@@ -56,31 +63,31 @@ public class EhrService {
         consultationRecord.setAppointmentId(Long.valueOf(appointment.getId()));
         consultationRecord.setPatientId(Long.valueOf(appointment.getPatientId()));
         consultationRecord.setDoctorId(Long.valueOf(appointment.getDoctorId()));
-        consultationRecord.setBloodPressure(createConsultationRequest.getBloodPressure());
-        consultationRecord.setTemperatureF(createConsultationRequest.getTemperatureF());
-        consultationRecord.setPulseRate(createConsultationRequest.getPulseRate());
-        consultationRecord.setBloodPressure(createConsultationRequest.getBloodPressure());
-        consultationRecord.setSpo2(createConsultationRequest.getSpo2());
-        consultationRecord.setWeightKg(createConsultationRequest.getWeightKg());
-        consultationRecord.setChiefComplaint(createConsultationRequest.getChiefComplaint());
-        consultationRecord.setDiagnosis(createConsultationRequest.getDiagnosis());
-        consultationRecord.setClinicalNotes(createConsultationRequest.getClinicalNotes());
-        consultationRecord.setFollowupDate(createConsultationRequest.getFollowUpDate());
+        consultationRecord.setBloodPressure(request.getBloodPressure());
+        consultationRecord.setTemperatureF(request.getTemperatureF());
+        consultationRecord.setPulseRate(request.getPulseRate());
+        consultationRecord.setBloodPressure(request.getBloodPressure());
+        consultationRecord.setSpo2(request.getSpo2());
+        consultationRecord.setWeightKg(request.getWeightKg());
+        consultationRecord.setChiefComplaint(request.getChiefComplaint());
+        consultationRecord.setDiagnosis(request.getDiagnosis());
+        consultationRecord.setClinicalNotes(request.getClinicalNotes());
+        consultationRecord.setFollowupDate(request.getFollowUpDate());
 
         consultationRecord = consultationRecordRepository.save(consultationRecord);
 
         // create digital Prescription if medicine are prescribed
-        Prescription prescription = null;
-        if (createConsultationRequest.getMedicines() != null && !createConsultationRequest.getMedicines().isEmpty()) {
+        Prescription savedRx = null;
+        if (request.getMedicines() != null && !request.getMedicines().isEmpty()) {
             Prescription rx = new Prescription();
             rx.setTenantId(tenantId);
             rx.setRxNumber("RX-" + tenantId + "-" + System.currentTimeMillis());
             rx.setConsultationId(consultationRecord.getId());
             rx.setPatientId(Long.valueOf(appointment.getPatientId()));
             rx.setDoctorId(Long.valueOf(appointment.getDoctorId()));
-            rx.setGeneralAdvise(createConsultationRequest.getGeneralAdvice());
+            rx.setGeneralAdvise(request.getGeneralAdvice());
 
-            for (MedicineItemRequest medicineItemRequest : createConsultationRequest.getMedicines()) {
+            for (MedicineItemRequest medicineItemRequest : request.getMedicines()) {
                 PrescriptionItem rxItem = new PrescriptionItem();
                 rxItem.setMedicineName(medicineItemRequest.getMedicineName());
                 rxItem.setDosage(medicineItemRequest.getDosage());
@@ -89,11 +96,11 @@ public class EhrService {
                 rxItem.setInstructions(medicineItemRequest.getInstructions());
                 rx.addPrescriptionItem(rxItem);
             }
-            prescription = prescriptionRepository.save(prescription);
+            savedRx = prescriptionRepository.save(rx);
         }
         appointment.setAppointmentStatus(AppointmentStatus.COMPLETED);
         appointmentRepository.save(appointment);
-        return new ConsultationResponse(consultationRecord, prescription);
+        return new ConsultationResponse(consultationRecord, savedRx);
     }
 
 
@@ -110,13 +117,31 @@ public class EhrService {
         patientRepository.findByIdAndTenantId(Long.valueOf(patientId), tenantId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient Not Found"));
 
-        return prescriptionRepository.findByTenantIdAndPatientIdOrderByIssuedAtDesc(tenantId, patientId);
+        return prescriptionRepository.findAllByTenantIdAndPatientIdOrderByIssuedAtDesc(tenantId, patientId);
     }
 
     public Prescription getPrescriptionById(Long prescriptionId) {
         Long tenantId = currentTenant();
         return prescriptionRepository.findByIdAndTenantId(prescriptionId, tenantId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Prescription Not Found"));
+    }
+
+    public List<ConsultationRecord> getMyMedicalHistory(Long currentUserId) {
+        Long tenantId = currentTenant();
+
+        Patient patient = patientRepository.findByUserIdAndTenantId(currentUserId, tenantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient Profile not Found"));
+
+
+        return consultationRecordRepository.findAllByTenantIdAndPatientIdOrderByRecordedAtDesc(tenantId, patient.getId());
+    }
+
+    public List<Prescription> getMyPrescriptionHistory(Long currentUserId) {
+        Long tenantId = currentTenant();
+        Patient patient = patientRepository.findByUserIdAndTenantId(currentUserId, tenantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient Profile not Found"));
+
+        return prescriptionRepository.findAllByTenantIdAndPatientIdOrderByIssuedAtDesc(tenantId, patient.getId());
     }
 }
 

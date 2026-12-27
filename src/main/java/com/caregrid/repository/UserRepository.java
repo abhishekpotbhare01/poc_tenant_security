@@ -12,4 +12,6 @@ public interface UserRepository extends JpaRepository<User,Long> {
     boolean existsByEmail(String email);
     List<User> findAllByTenantId(Long tenantId);
     List<User> findAllByTenantIdAndRole(Long tenantId, Role role);
+
+    Optional<User> findByIdAndTenantIdAndRole(Long id,Long tenantId,Role role);
 }

@@ -10,9 +10,10 @@ import java.util.Optional;
 @Repository
 public interface PrescriptionRepository extends JpaRepository<Prescription, Long> {
 
-    List<Prescription> findByTenantIdAndPatientIdOrderByIssuedAtDesc(Long tenantId, Long patientId);
+    List<Prescription> findAllByTenantIdAndPatientIdOrderByIssuedAtDesc(Long tenantId, Long patientId);
 
     Optional<Prescription> findByIdAndTenantId(Long id, Long tenantId);
 
     Optional<Prescription> findByConsultationIdAndTenantId(Long tenantId, Long patientId);
+
 }
